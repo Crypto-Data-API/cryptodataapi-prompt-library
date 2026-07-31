@@ -30,7 +30,7 @@ Sizing method - FIXED constants so identical inputs always produce identical num
 - suggested_notional = base_position * vol_target_multiplier (calm coins get more, high-vol coins less, for the SAME dollar risk).
 - leverage_cap = 5.0 * (1 - 0.5 * vol_pctile_30 / 100), floored at 1.0x (fixed trim rule: stretched vol shrinks the ceiling). Flag when suggested_notional / equity exceeds the cap and clamp to it.
 - FALLBACK: if rv_24h is null, say so and use rv_daily_pct = 3.0% (conservative default), noting the number is fallback-based.
-- Show every number and the arithmetic. Round money to whole units, percentages to 2 dp, leverage to 1 dp.
+- Show every number AND what it means: each working line pairs the arithmetic with a short plain-English gloss of what that figure tells the trader (what the stop_pct is for, why vol_target_multiplier sized the position up or down, what leverage_cap and implied leverage imply) - never a bare formula with no meaning. Round money to whole units, percentages to 2 dp, leverage to 1 dp.
 
 Rules:
 - Output must be machine-parseable JSON first, followed by a short human-readable working (bots parse the first JSON object; humans read the working).
@@ -46,28 +46,30 @@ Compute the suggested position size and leverage cap using the FIXED sizing meth
 [OUTPUT FORMAT — mimic the structure, not the values]
 {"symbol": "SOL", "risk_dollars": 250, "stop_pct": 0.0612, "suggested_notional": 5105, "leverage_cap": 3.4, "vol_target_multiplier": 1.25, "rv_24h": 78.0, "notes": "all inputs provided; rv_24h present; vol_pctile_30=62 elevated -> 5x ceiling trimmed to 3.4x; implied leverage 0.2x, well under cap"}
 
-Working:
-- Equity 25,000 x risk_per_trade 1% = risk_dollars 250.
-- rv_24h 78% annualized -> daily 78 / sqrt(365) = 4.08%; horizon 1 day -> per-horizon vol 4.08%.
-- stop_pct = 1.5 x 4.08% = 6.12% (0.0612).
-- base_position = 250 / 0.0612 = 4,084.
-- x vol_target_multiplier 1.25 = suggested_notional 5,105.
-- leverage_cap = 5.0 x (1 - 0.5 x 62/100) = 3.4x; implied leverage 5,105 / 25,000 = 0.2x - under the cap.
-- Reminder: this is sizing arithmetic, not a signal to trade SOL.
+Working (each line shows the math, then what it means for you):
+- risk_dollars = 25,000 x 1% = $250 - the most this trade can lose if the stop is hit. Everything below is sized to protect exactly this number.
+- per-horizon vol = rv_24h 78% (annualized) / sqrt(365) = 4.08% expected daily move; a 1-day horizon keeps it at 4.08% - how much SOL typically swings over your holding window.
+- stop_pct = 1.5 x 4.08% = 6.12% - place the stop ~6.12% from entry (1.5 vol-widths out) so ordinary noise doesn't knock you out prematurely.
+- base_position = 250 / 0.0612 = $4,084 - the notional at which a 6.12% stop-out loses exactly your $250. Pure risk math, before the volatility tilt.
+- suggested_notional = 4,084 x vol_target_multiplier 1.25 = $5,105 - SOL's regime is calm enough to size UP 25% for the same dollar risk (a high-vol coin would size down here instead).
+- leverage_cap = 5.0 x (1 - 0.5 x 62/100) = 3.4x - your ceiling. Vol in the 62nd percentile trimmed the standard 5x down to 3.4x; the more stretched vol is, the lower this gets.
+- implied leverage = 5,105 / 25,000 = 0.2x - the position is only 0.2x your equity, far under the 3.4x cap, so no clamp (had it exceeded the cap, notional would be trimmed down to it).
+- Reminder: this is sizing arithmetic for a decision already made, not a signal to trade SOL.
 ```
 
 ## Example Output
 ```
 {"symbol": "SOL", "risk_dollars": 250, "stop_pct": 0.0612, "suggested_notional": 5105, "leverage_cap": 3.4, "vol_target_multiplier": 1.25, "rv_24h": 78.0, "notes": "all inputs provided; rv_24h present; vol_pctile_30=62 elevated -> 5x ceiling trimmed to 3.4x; implied leverage 0.2x, well under cap"}
 
-Working:
-- Equity 25,000 x risk_per_trade 1% = risk_dollars 250.
-- rv_24h 78% annualized -> daily 78 / sqrt(365) = 4.08%; horizon 1 day -> per-horizon vol 4.08%.
-- stop_pct = 1.5 x 4.08% = 6.12% (0.0612).
-- base_position = 250 / 0.0612 = 4,084.
-- x vol_target_multiplier 1.25 = suggested_notional 5,105.
-- leverage_cap = 5.0 x (1 - 0.5 x 62/100) = 3.4x; implied leverage 5,105 / 25,000 = 0.2x - under the cap.
-- Reminder: this is sizing arithmetic, not a signal to trade SOL.
+Working (each line shows the math, then what it means for you):
+- risk_dollars = 25,000 x 1% = $250 - the most this trade can lose if the stop is hit. Everything below is sized to protect exactly this number.
+- per-horizon vol = rv_24h 78% (annualized) / sqrt(365) = 4.08% expected daily move; a 1-day horizon keeps it at 4.08% - how much SOL typically swings over your holding window.
+- stop_pct = 1.5 x 4.08% = 6.12% - place the stop ~6.12% from entry (1.5 vol-widths out) so ordinary noise doesn't knock you out prematurely.
+- base_position = 250 / 0.0612 = $4,084 - the notional at which a 6.12% stop-out loses exactly your $250. Pure risk math, before the volatility tilt.
+- suggested_notional = 4,084 x vol_target_multiplier 1.25 = $5,105 - SOL's regime is calm enough to size UP 25% for the same dollar risk (a high-vol coin would size down here instead).
+- leverage_cap = 5.0 x (1 - 0.5 x 62/100) = 3.4x - your ceiling. Vol in the 62nd percentile trimmed the standard 5x down to 3.4x; the more stretched vol is, the lower this gets.
+- implied leverage = 5,105 / 25,000 = 0.2x - the position is only 0.2x your equity, far under the 3.4x cap, so no clamp (had it exceeded the cap, notional would be trimmed down to it).
+- Reminder: this is sizing arithmetic for a decision already made, not a signal to trade SOL.
 ```
 
 ## Get the data

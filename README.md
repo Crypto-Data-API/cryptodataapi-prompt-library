@@ -4,7 +4,7 @@
 
 A collection of production-ready prompts for LLMs (Claude, GPT-4o, Gemini) that turn live Hyperliquid & multi-exchange data from [CryptoDataAPI](https://cryptodataapi.com) into decision-ready analysis. Every prompt names the exact API endpoint and response fields it uses — copy it, paste your live data into the `{data}` placeholder, and ship.
 
-**14 prompts** across 4 categories. Mirrored on the site at **[cryptodataapi.com/prompts](https://cryptodataapi.com/prompts)**.
+**15 prompts** across 4 categories. Mirrored on the site at **[cryptodataapi.com/prompts](https://cryptodataapi.com/prompts)**.
 
 ## Quick start
 
@@ -42,6 +42,7 @@ claude mcp add --transport http cryptodataapi https://cryptodataapi.com/mcp --he
 - **[Strategy Hypothesis Generator](backtesting/strategy-hypothesis-generator.md)** — Turn historical daily market snapshots and the long regime history into concrete, testable strategy hypotheses - each with explicit entry/exit rules, the regime condition it exploits, and a falsifiable edge you can actually backtest.
 - **[Backtest Overfitting Checker](backtesting/overfitting-checker.md)** — An adversarial reviewer that stress-tests a proposed strategy and its in-sample backtest for overfitting BEFORE any capital is risked - flagging the red flags and prescribing concrete out-of-sample tests.
 - **[Walk-Forward Analysis Designer](backtesting/walk-forward-analyser.md)** — Design and interpret a walk-forward analysis using the long daily regime timeline, so a strategy is validated across changing market regimes - not one lucky period - with explicit train/test folds and regime-decay checks.
+- **[Volatility Band P/L Audit](backtesting/volatility-band-pnl-audit.md)** — Backtest your own executed trades against the daily crypto volatility index. Buckets every trade by the vol-stress band it was opened in, then reports net P/L, win rate, profit factor and max drawdown per band - so you can see which volatility conditions actually pay you and which quietly drain the account.
 
 ### Market Analysis
 

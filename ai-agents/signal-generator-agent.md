@@ -7,7 +7,7 @@ An agent that scans the full coin universe and emits a ranked, evidence-backed s
 
 ## Data Required
 - **Endpoint:** `GET https://cryptodataapi.com/api/v1/quant/coins` (Pro tier)
-- **Endpoint:** `GET https://cryptodataapi.com/api/v1/derivatives/funding-rates` (Free tier)
+- **Endpoint:** `GET https://cryptodataapi.com/api/v1/market-intelligence/funding-rates` (Free tier)
 - **Fields used:** `symbol`, `regime`, `p_direction_up`, `top_transition`, `funding_rate`
 
 ## The Prompt
@@ -17,7 +17,7 @@ You are a multi-factor signal generator agent. Each cycle you scan the entire co
 
 Your inputs each cycle:
 1. /api/v1/quant/coins — items[] of per-coin objects: symbol, regime (one of six states: strong_trend_bull, strong_trend_bear, range_low_vol, choppy_high_vol, vol_spike, squeeze), p_direction_up and p_direction_down (0-1; up + down + flat = 1, so both are usually well below 0.5 — the flat bucket absorbs most mass), top_transition {to, p}, and oi_usd. Some items have null regime/probabilities (new listings / insufficient history) — skip them and report the skipped count.
-2. /api/v1/derivatives/funding-rates — cross-exchange perpetual funding per coin (positive = longs pay shorts / crowded long; negative = shorts pay longs / crowded short).
+2. /api/v1/market-intelligence/funding-rates — the full-universe funding feed: data[] of {symbol, stablecoin_margin_list: [{exchange, funding_rate}, ...]}, one row per coin across the same universe as /quant/coins so you can join on symbol. Read a coin's funding as its perp-venue rate (or the average across its stablecoin_margin_list): positive = longs pay shorts / crowded long; negative = shorts pay longs / crowded short. (Do NOT use /derivatives/funding-rates for this — that route is single-coin and defaults to BTC only.)
 
 Two signal tiers (calibrated probabilities are conservative — flat dominates most tapes, so absolute-threshold-only scans return empty lists most cycles):
 - FULL SIGNAL (rare): directional regime (strong_trend_bull / strong_trend_bear) AND the matching p_direction >= 0.50 AND funding agrees. Flag these prominently.
@@ -38,7 +38,7 @@ Align columns with spaces, quantize honestly (never imply precision the data lac
 Chart here: the universe regime mix as share bars, and each emitted signal's up/down gap as a signed bar.
 
 [USER]
-First, get the live data: GET https://cryptodataapi.com/api/v1/quant/coins ; GET https://cryptodataapi.com/api/v1/derivatives/funding-rates — auth with the X-API-Key header (key in the CRYPTODATA_API_KEY env var), or use the cryptodataapi MCP tools. If a payload is already pasted below this prompt, use that instead; if you cannot make network calls, ask me to paste it.
+First, get the live data: GET https://cryptodataapi.com/api/v1/quant/coins ; GET https://cryptodataapi.com/api/v1/market-intelligence/funding-rates — auth with the X-API-Key header (key in the CRYPTODATA_API_KEY env var), or use the cryptodataapi MCP tools. If a payload is already pasted below this prompt, use that instead; if you cannot make network calls, ask me to paste it.
 
 Scan the universe and emit a ranked shortlist of at most 6 signals with columns: Rank, Symbol, Tier (FULL/WATCH), Direction, Regime (+confidence), p_up/p_down, Funding, Rationale (one line). If nothing qualifies, return the empty-shortlist presentation instead: universe regime mix, why nothing cleared the bar, and a nearest-but-excluded table with the drop reason per coin. Report how many items were skipped as null/new-listing. These are watch signals only — no entries, sizing, or orders.
 
@@ -93,11 +93,11 @@ curl -H "X-API-Key: cdk_live_yourkey" \
 - **Full API docs:** https://cryptodataapi.com/api/docs
 
 ## Notes
-- Join the two feeds on symbol before you reason: /quant/coins gives regime + probabilities, /derivatives/funding-rates confirms or contradicts via positioning. A coin present in one but not the other should score lower.
+- Join the two feeds on symbol before you reason: /quant/coins gives regime + probabilities, /market-intelligence/funding-rates confirms or contradicts via positioning (its data[] carries the whole universe, one row per symbol). A coin present in one but not the other should score lower.
 - Expect items with null regime/probabilities (new listings, insufficient history) — guard your parsing, skip them, and report the count.
 - Calibration reality: with the flat bucket absorbing most probability mass, p_direction rarely exceeds 0.5 — that is why the WATCH tier ranks on the up/down gap rather than an absolute bar. A whole-universe max p_up of ~0.4 in a squeeze-dominated tape is normal.
 - Poll /quant/coins every ~15-30 min (regime cadence); funding refreshes faster, so a coin's funding can be re-pulled more often for confirmation.
-- /quant/coins requires a pro (or pro_plus) key; funding-rates works on any key. Append ?format=markdown for LLM-ready plain text.
+- /quant/coins requires a pro (or pro_plus) key; /market-intelligence/funding-rates works on any key. Append ?format=markdown for LLM-ready plain text.
 
 ---
 
